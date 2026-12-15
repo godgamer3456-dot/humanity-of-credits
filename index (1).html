@@ -1,0 +1,124 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#102f3b">
+  <title>HUMANITY | Help & Rescue Network</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&family=Nunito:wght@500;600;700;800;900&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header class="topbar">
+  <a class="brand" href="#" id="brandHome"><span class="brand-mark">♥</span><span>HUMANITY<small>HELP & RESCUE NETWORK</small></span></a>
+  <div class="top-actions"><span id="roleLabel" class="role-label">COMMUNITY RESPONSE</span><button id="logoutBtn" class="btn btn-glass hidden">Logout ↗</button></div>
+</header>
+
+<main>
+  <section id="loginView" class="login-layout">
+    <div class="login-intro">
+      <div class="tiny-pill"><span class="pulse"></span> ONE COMMUNITY · EVERY LIFE</div>
+      <h1>Be the reason<br><em>hope arrives.</em></h1>
+      <p class="intro-copy">A caring network that helps people and animals reach safety. Report an emergency, respond with care, and make kindness count.</p>
+      <div class="promise-row"><span>♥ Human support</span><span>🐾 Animal rescue</span><span>✦ Community action</span></div>
+      <div class="login-note"><b>Small acts. Real impact.</b><span>Connect · Respond · Protect</span></div>
+    </div>
+    <div class="dog-stage">
+      <div class="dog-orbit orbit-one"></div><div class="dog-orbit orbit-two"></div>
+      <div class="floating-chip chip-top">🐾 Every life matters</div>
+      <img class="hero-dog" src="./assets/humanity-rescue-dog.png" alt="3D golden retriever rescue mascot">
+      <div class="floating-chip chip-bottom">♥ Be a helping hand</div>
+    </div>
+    <div class="login-card glass-card">
+      <div class="card-symbol">✚</div>
+      <p class="eyebrow">WELCOME TO HUMANITY</p>
+      <h2>Let's make a difference.</h2>
+      <p class="muted">Sign in to open your community dashboard.</p>
+      <label for="loginRole">Account type</label>
+      <select id="loginRole"><option value="citizen">Citizen / Volunteer</option><option value="staff">Government Staff</option></select>
+      <label for="loginName">Your name</label>
+      <input id="loginName" type="text" placeholder="Enter your name" value="Demo User" maxlength="50">
+      <label for="loginCode">Demo access code</label>
+      <input id="loginCode" type="password" placeholder="Enter demo code">
+      <p class="hint">Citizen: <b>HELP123</b> &nbsp;·&nbsp; Staff: <b>STAFF123</b></p>
+      <button id="loginBtn" class="btn btn-primary btn-full">Enter Humanity <span>→</span></button>
+      <p id="loginError" class="error" aria-live="polite"></p>
+      <p class="tiny-note">Demo prototype only. Not connected to government emergency services.</p>
+    </div>
+  </section>
+
+  <section id="appView" class="hidden">
+    <div class="welcome-strip">
+      <div><div class="tiny-pill"><span class="pulse"></span> HUMANITY RESPONSE NETWORK</div><h1 id="welcomeTitle">Welcome</h1><p class="muted">Together, we can make help reach faster.</p></div>
+      <div class="live-pill">✦ DEMO NETWORK</div>
+    </div>
+    <nav class="tabs" aria-label="Main navigation">
+      <button class="tab active" data-page="dashboard">Overview</button>
+      <button class="tab" data-page="report">＋ Report issue</button>
+      <button class="tab" data-page="open">Incomplete <b id="openCount">0</b></button>
+      <button class="tab" data-page="done">Completed</button>
+      <button class="tab" data-page="credits">My credits</button>
+      <button class="tab staff-only hidden" data-page="staff">Staff verification</button>
+    </nav>
+
+    <section id="page-dashboard" class="page">
+      <div class="section-heading"><div><p class="eyebrow">YOUR COMMUNITY</p><h2>Response overview</h2></div><button class="btn btn-primary" data-goto="report">＋ Report an issue</button></div>
+      <div class="stats-grid">
+        <article class="stat-card stat-a"><span class="stat-icon">⚠</span><p>Incomplete issues</p><strong id="statOpen">0</strong></article>
+        <article class="stat-card stat-b"><span class="stat-icon">✓</span><p>Completed rescues</p><strong id="statDone">0</strong></article>
+        <article class="stat-card stat-c"><span class="stat-icon">♥</span><p>People helped</p><strong id="statHuman">0</strong></article>
+        <article class="stat-card stat-d"><span class="stat-icon">🐾</span><p>Animals helped</p><strong id="statAnimal">0</strong></article>
+      </div>
+      <div class="content-grid">
+        <article class="panel"><div class="panel-head"><div><p class="eyebrow">LATEST ACTIVITY</p><h3>Recent reports</h3></div><button class="text-btn" data-goto="open">View all →</button></div><div id="recentReports" class="issue-list"></div></article>
+        <aside class="panel safety-panel"><div class="safety-icon">✚</div><h3>Real emergencies?</h3><p>This demo does not dispatch responders. For an immediate medical emergency in India, call <b>112</b>. For animal rescue, contact a local animal-welfare organisation or veterinary service.</p><p class="tiny-note">Never delay professional care while using this app. Do not attempt unsafe rescues.</p></aside>
+      </div>
+      <div class="how-card"><div><p class="eyebrow">HOW IT WORKS</p><h3>One report can start a rescue.</h3></div><div class="how-steps"><span>01 · Report</span><span>02 · Respond</span><span>03 · Handover</span><span>04 · Verify</span></div></div>
+    </section>
+
+    <section id="page-report" class="page hidden">
+      <div class="section-heading"><div><p class="eyebrow">MAKE A REPORT</p><h2>Tell us what happened</h2><p class="muted">Share only the information needed to coordinate safe help.</p></div></div>
+      <form id="reportForm" class="panel form-panel">
+        <div class="form-grid">
+          <div><label for="issueType">Who needs help? *</label><select id="issueType" required><option value="Human">Human</option><option value="Animal">Animal</option></select></div>
+          <div><label for="urgency">Urgency *</label><select id="urgency" required><option value="Urgent">Urgent</option><option value="High">High</option><option value="Routine">Routine</option></select></div>
+          <div class="full"><label for="issueTitle">Short title *</label><input id="issueTitle" required maxlength="90" placeholder="Example: Injured dog near bus stop"></div>
+          <div class="full"><label for="issueDescription">What happened? *</label><textarea id="issueDescription" required maxlength="600" rows="4" placeholder="Describe the situation. Avoid unnecessary personal details."></textarea></div>
+          <div><label for="issueAddress">Location / landmark *</label><input id="issueAddress" required maxlength="180" placeholder="Street, area or nearby landmark"></div>
+          <div><label for="issuePhone">Contact number (optional)</label><input id="issuePhone" type="tel" maxlength="20" placeholder="Only if safe to share"></div>
+          <div class="full"><label>GPS coordinates</label><div class="location-row"><input id="coordinates" readonly placeholder="Location not captured"><button type="button" id="locationBtn" class="btn btn-soft">◎ Share my location</button></div><p class="hint">Your browser will ask permission. You can enter a landmark above.</p></div>
+          <div class="full"><label for="issuePhoto">Issue photo (optional)</label><input id="issuePhoto" type="file" accept="image/*"><div id="photoPreview" class="photo-preview"></div><p class="hint">Upload only when safe and lawful. Avoid identifiable faces where possible.</p></div>
+        </div>
+        <div class="form-footer"><p class="tiny-note">Submitting creates a demo report. It does not alert emergency services.</p><button class="btn btn-primary" type="submit">Submit report →</button></div>
+        <p id="reportMessage" class="success" aria-live="polite"></p>
+      </form>
+    </section>
+
+    <section id="page-open" class="page hidden">
+      <div class="section-heading"><div><p class="eyebrow">NEEDS ATTENTION</p><h2>Incomplete issues</h2><p class="muted">Accept an available report, reach the location, and record the handover.</p></div></div>
+      <div id="openIssues" class="issue-grid"></div>
+    </section>
+
+    <section id="page-done" class="page hidden">
+      <div class="section-heading"><div><p class="eyebrow">GOOD WORK, COMMUNITY</p><h2>Completed issues</h2><p class="muted">Verified rescues and the people who helped.</p></div></div>
+      <div id="completedIssues" class="issue-grid"></div>
+    </section>
+
+    <section id="page-credits" class="page hidden">
+      <div class="section-heading"><div><p class="eyebrow">RECOGNISING KINDNESS</p><h2>My credits</h2></div></div>
+      <div class="credit-hero"><div><p>YOUR DEMO CREDIT BALANCE</p><strong id="creditBalance">0</strong><span>points</span></div><div class="credit-heart">♥</div></div>
+      <div class="panel"><h3>Credit history</h3><div id="creditHistory" class="issue-list"></div><p class="tiny-note">Demo policy: 100 points to the verified rescuer and 20 points to the verified reporter, only after staff verification. Points are not cash and no money is transferred.</p></div>
+    </section>
+
+    <section id="page-staff" class="page hidden">
+      <div class="section-heading"><div><p class="eyebrow">AUTHORISED STAFF DEMO</p><h2>Rescue verification</h2><p class="muted">Review the handover evidence before credits are awarded.</p></div></div>
+      <div id="staffQueue" class="issue-grid"></div>
+    </section>
+  </section>
+</main>
+<footer><span>HUMANITY · HELP & RESCUE NETWORK</span><span>Community prototype · Not an official government service</span></footer>
+<script src="app.js"></script>
+</body>
+</html>
