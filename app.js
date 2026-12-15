@@ -1,5 +1,5 @@
 
-const $ = (id) => document.getElementById(id);
+const $ = id => document.getElementById(id);
 
 const STORE = "humanity_rescue_demo_v1";
 
@@ -11,17 +11,10 @@ let config = {
     reporterPoints: 20
 };
 
-// Escape HTML to protect displayed user content
-const escapeHTML = (value = "") =>
-    String(value).replace(/[&<>"']/g, char => ({
-        "&": "&amp;",
-        "<": "&lt;",
-        ">": "&gt;",
-        '"': "&quot;",
-        "'": "&#39;"
-    }[char]));
+// ------------------------------
+// STORAGE
+// ------------------------------
 
-// Load saved reports
 function loadReports() {
     try {
         reports = JSON.parse(
@@ -32,29 +25,40 @@ function loadReports() {
     }
 }
 
-// Save reports
 function saveReports() {
-    localStorage.setItem(
-        STORE,
-        JSON.stringify(reports)
-    );
+    try {
+        localStorage.setItem(
+            STORE,
+            JSON.stringify(reports)
+        );
+    } catch {
+        alert("Storage full. Please use smaller photos.");
+    }
 }
 
-// Login role
+function escapeHTML(value = "") {
+    return String(value).replace(/[&<>"']/g, c => ({
+        "&": "&amp;",
+        "<": "&lt;",
+        ">": "&gt;",
+        '"': "&quot;",
+        "'": "&#39;"
+    }[c]));
+}
+
 function isStaff() {
     return currentUser?.role === "staff";
 }
 
-// Calculate verified credits
 function pointsFor(user) {
-    return reports.reduce((total, report) => {
-        if (!report.verified) return total;
+    return reports.reduce((total, r) => {
+        if (!r.verified) return total;
 
-        if (report.reporter === user) {
+        if (r.reporter === user) {
             total += config.reporterPoints;
         }
 
-        if (report.rescuer === user) {
+        if (r.rescuer === user) {
             total += config.rescuePoints;
         }
 
@@ -62,14 +66,11 @@ function pointsFor(user) {
     }, 0);
 }
 
-// Date formatting
-function formatDate(date) {
-    return new Date(date).toLocaleString();
-}
+// ------------------------------
+// LOGIN
+// ------------------------------
 
-// Login system
 function login() {
-
     const role = $("loginRole").value;
     const name = $("loginName").value.trim();
     const code = $("loginCode").value;
@@ -84,10 +85,7 @@ function login() {
         return;
     }
 
-    currentUser = {
-        name: name,
-        role: role
-    };
+    currentUser = { name, role };
 
     $("loginView").classList.add("hidden");
     $("appView").classList.remove("hidden");
@@ -109,9 +107,7 @@ function login() {
     showPage("dashboard");
 }
 
-// Logout
 function logout() {
-
     currentUser = null;
 
     $("appView").classList.add("hidden");
@@ -123,13 +119,14 @@ function logout() {
     $("loginCode").value = "";
 }
 
-// Navigation
-function showPage(page) {
+// ------------------------------
+// NAVIGATION
+// ------------------------------
 
-    document.querySelectorAll(".page")
-        .forEach(element =>
-            element.classList.add("hidden")
-        );
+function showPage(page) {
+    document.querySelectorAll(".page").forEach(p => {
+        p.classList.add("hidden");
+    });
 
     const selected = $("page-" + page);
 
@@ -137,24 +134,23 @@ function showPage(page) {
         selected.classList.remove("hidden");
     }
 
-    document.querySelectorAll(".tab")
-        .forEach(tab => {
-            tab.classList.toggle(
-                "active",
-                tab.dataset.page === page
-            );
-        });
+    document.querySelectorAll(".tab").forEach(tab => {
+        tab.classList.toggle(
+            "active",
+            tab.dataset.page === page
+        );
+    });
 
     render();
 }
 
-// Create emergency report
+// ------------------------------
+// CREATE REPORT
+// ------------------------------
+
 function createReport(data) {
-
     const report = {
-
-        id: "HUM-" +
-            Date.now().toString(36).toUpperCase(),
+        id: "HUM-" + Date.now().toString(36).toUpperCase(),
 
         ...data,
 
@@ -166,7 +162,17 @@ function createReport(data) {
 
         rescuer: null,
 
+        acceptedAt: null,
+
+        reachedAt: null,
+
         completedAt: null,
+
+        handoverPlace: "",
+
+        handoverDetails: "",
+
+        handoverPhoto: null,
 
         verified: false
     };
@@ -178,122 +184,162 @@ function createReport(data) {
     return report;
 }
 
-// Generate issue cards
-function issueCard(report) {
+// ------------------------------
+// RESCUE STATUS
+// ------------------------------
 
+function getStatusText(status) {
+    const statuses = {
+        "Open": "Waiting for volunteer",
+        "Accepted": "Responder on the way",
+        "On the way": "Responder on the way",
+        "At location": "Volunteer reached location",
+        "Awaiting verification": "Waiting for staff verification",
+        "Completed": "Rescue completed"
+    };
+
+    return statuses[status] || status;
+}
+
+// ------------------------------
+// ISSUE CARD
+// ------------------------------
+
+function issueCard(r) {
     const canAccept =
         !isStaff() &&
-        report.status === "Open" &&
-        report.reporter !== currentUser.name;
+        r.status === "Open" &&
+        r.reporter !== currentUser.name;
+
+    const canReach =
+        !isStaff() &&
+        ["Accepted", "On the way"].includes(r.status) &&
+        r.rescuer === currentUser.name;
 
     const canComplete =
-        report.status === "Accepted" &&
-        report.rescuer === currentUser.name;
+        !isStaff() &&
+        r.status === "At location" &&
+        r.rescuer === currentUser.name;
 
     const canVerify =
         isStaff() &&
-        report.status === "Awaiting verification";
+        r.status === "Awaiting verification";
 
     const mapLink =
-        report.lat && report.lng
-            ? `https://www.google.com/maps?q=${report.lat},${report.lng}`
+        r.lat && r.lng
+            ? `https://www.google.com/maps?q=${r.lat},${r.lng}`
             : "";
 
     return `
     <article class="issue-card">
 
         <span class="status ${
-            report.status === "Completed" ? "done" : ""
+            r.status === "Completed" ? "done" : ""
         }">
-            ${escapeHTML(report.status)}
+            ${escapeHTML(getStatusText(r.status))}
         </span>
 
         <span class="status">
-            ${escapeHTML(report.type)}
-            · ${escapeHTML(report.urgency)}
+            ${escapeHTML(r.type)}
+            · ${escapeHTML(r.urgency)}
         </span>
 
-        <h3>${escapeHTML(report.title)}</h3>
+        <h3>${escapeHTML(r.title)}</h3>
 
         <p class="issue-desc">
-            ${escapeHTML(report.description)}
+            ${escapeHTML(r.description)}
         </p>
 
         <div class="issue-meta">
-
-            Report ID: ${escapeHTML(report.id)}<br>
-
-            Location: ${escapeHTML(report.address)}<br>
-
-            Reported by: ${escapeHTML(report.reporter)}<br>
-
-            Date: ${formatDate(report.createdAt)}
-
-            ${report.rescuer
-                ? `<br>Responder: ${escapeHTML(report.rescuer)}`
-                : ""
-            }
-
+            Report ID: ${escapeHTML(r.id)}<br>
+            Location: ${escapeHTML(r.address)}<br>
+            Reporter: ${escapeHTML(r.reporter)}<br>
+            Responder: ${escapeHTML(r.rescuer || "Not accepted")}<br>
+            Reported: ${new Date(r.createdAt).toLocaleString()}
         </div>
 
-        ${mapLink
-            ? `<p><a href="${mapLink}"
-                target="_blank"
-                rel="noopener">
-                View location on Google Maps
-               </a></p>`
-            : ""
-        }
+        ${mapLink ? `
+            <p>
+                <a href="${mapLink}"
+                   target="_blank"
+                   rel="noopener">
+                   📍 Open incident location in Google Maps
+                </a>
+            </p>
+        ` : ""}
 
-        ${report.photo
-            ? `<img class="issue-photo"
-                src="${report.photo}"
-                alt="Issue photo">`
-            : ""
-        }
+        ${r.photo ? `
+            <p><b>Incident photo</b></p>
+            <img class="issue-photo"
+                 src="${r.photo}"
+                 alt="Incident photo">
+        ` : ""}
 
-        ${report.status === "Awaiting verification"
-            ? `<p class="hint">
-                Completion note:
-                ${escapeHTML(report.completionNote || "")}
-               </p>`
-            : ""
-        }
+        ${r.acceptedAt ? `
+            <p class="hint">
+                Accepted: ${new Date(r.acceptedAt).toLocaleString()}
+            </p>
+        ` : ""}
+
+        ${r.reachedAt ? `
+            <p class="hint">
+                Reached location: ${new Date(r.reachedAt).toLocaleString()}
+            </p>
+        ` : ""}
+
+        ${r.handoverPlace ? `
+            <div class="panel">
+                <b>Hospital / Blue Cross handover</b>
+                <p>${escapeHTML(r.handoverPlace)}</p>
+                <p>${escapeHTML(r.handoverDetails || "")}</p>
+
+                ${r.handoverPhoto ? `
+                    <img class="issue-photo"
+                         src="${r.handoverPhoto}"
+                         alt="Handover proof">
+                ` : ""}
+            </div>
+        ` : ""}
 
         <div class="issue-actions">
 
-            ${canAccept
-                ? `<button class="btn btn-primary"
+            ${canAccept ? `
+                <button class="btn btn-primary"
                     data-action="accept"
-                    data-id="${report.id}">
-                    Accept Issue
-                   </button>`
-                : ""
-            }
+                    data-id="${r.id}">
+                    ✓ Accept & I'm Going
+                </button>
+            ` : ""}
 
-            ${canComplete
-                ? `<button class="btn btn-primary"
+            ${canReach ? `
+                <button class="btn btn-primary"
+                    data-action="reach"
+                    data-id="${r.id}">
+                    📍 I Have Reached Location
+                </button>
+            ` : ""}
+
+            ${canComplete ? `
+                <button class="btn btn-primary"
                     data-action="complete"
-                    data-id="${report.id}">
-                    Complete Rescue
-                   </button>`
-                : ""
-            }
+                    data-id="${r.id}">
+                    🏥 Complete Hospital Handover
+                </button>
+            ` : ""}
 
-            ${canVerify
-                ? `<button class="btn btn-primary"
+            ${canVerify ? `
+                <button class="btn btn-primary"
                     data-action="verify"
-                    data-id="${report.id}">
-                    Verify Rescue
-                   </button>
+                    data-id="${r.id}">
+                    ✓ Verify & Complete
+                </button>
 
-                   <button class="btn btn-secondary"
+                <button class="btn btn-secondary"
                     data-action="reject"
-                    data-id="${report.id}">
+                    data-id="${r.id}">
                     Return for Review
-                   </button>`
-                : ""
-            }
+                </button>
+            ` : ""}
 
         </div>
 
@@ -301,18 +347,100 @@ function issueCard(report) {
     `;
 }
 
-// Update dashboard
+// ------------------------------
+// COMPLETE RESCUE WITH PHOTO
+// ------------------------------
+
+function completeRescue(report) {
+
+    if (
+        report.status !== "At location" ||
+        report.rescuer !== currentUser.name
+    ) {
+        alert("You must reach the incident location first.");
+        return;
+    }
+
+    const destination = prompt(
+        "Enter Hospital / Blue Cross name:"
+    );
+
+    if (!destination || !destination.trim()) {
+        alert("Please enter the handover destination.");
+        return;
+    }
+
+    const details = prompt(
+        "Enter handover details:"
+    );
+
+    if (details === null) return;
+
+    const upload = document.createElement("input");
+
+    upload.type = "file";
+    upload.accept = "image/*";
+
+    upload.onchange = () => {
+
+        const file = upload.files[0];
+
+        if (!file) return;
+
+        if (!file.type.startsWith("image/")) {
+            alert("Please select a valid image.");
+            return;
+        }
+
+        if (file.size > 2 * 1024 * 1024) {
+            alert("Please select an image below 2 MB.");
+            return;
+        }
+
+        const reader = new FileReader();
+
+        reader.onload = () => {
+
+            report.handoverPlace = destination.trim();
+
+            report.handoverDetails =
+                (details || "").trim();
+
+            report.handoverPhoto = reader.result;
+
+            report.status = "Awaiting verification";
+
+            report.completedAt = new Date().toISOString();
+
+            saveReports();
+
+            render();
+
+            alert(
+                "Handover submitted successfully! Waiting for government staff verification."
+            );
+        };
+
+        reader.readAsDataURL(file);
+    };
+
+    upload.click();
+}
+
+// ------------------------------
+// UPDATE DASHBOARD
+// ------------------------------
+
 function render() {
 
     if (!currentUser) return;
 
-    const openReports = reports.filter(report =>
-        ["Open", "Accepted", "Awaiting verification"]
-            .includes(report.status)
+    const openReports = reports.filter(r =>
+        r.status !== "Completed"
     );
 
     const completedReports = reports.filter(
-        report => report.status === "Completed"
+        r => r.status === "Completed"
     );
 
     $("openCount").textContent = openReports.length;
@@ -324,65 +452,63 @@ function render() {
 
     $("statHuman").textContent =
         completedReports.filter(
-            report => report.type === "Human"
+            r => r.type === "Human"
         ).length;
 
     $("statAnimal").textContent =
         completedReports.filter(
-            report => report.type === "Animal"
+            r => r.type === "Animal"
         ).length;
 
-    // Recent reports
+    // Recent activity
+
     $("recentReports").innerHTML =
-        reports.slice(0, 4).map(report => `
+        reports.slice(0, 4).map(r => `
             <div class="mini-issue">
-
                 <div>
-                    <strong>
-                        ${escapeHTML(report.title)}
-                    </strong>
-
+                    <strong>${escapeHTML(r.title)}</strong>
                     <small>
-                        ${escapeHTML(report.type)}
-                        · ${escapeHTML(report.address)}
+                        ${escapeHTML(r.type)}
+                        · ${escapeHTML(r.address)}
                     </small>
                 </div>
-
                 <span class="status">
-                    ${escapeHTML(report.status)}
+                    ${escapeHTML(getStatusText(r.status))}
                 </span>
-
             </div>
         `).join("") ||
         '<p class="muted">No reports available.</p>';
 
-    // Incomplete issues
+    // Incomplete reports
+
     $("openIssues").innerHTML =
         openReports.map(issueCard).join("") ||
         '<div class="panel"><p>No incomplete issues.</p></div>';
 
-    // Completed issues
+    // Completed reports
+
     $("completedIssues").innerHTML =
         completedReports.map(issueCard).join("") ||
         '<div class="panel"><p>No completed issues.</p></div>';
 
     // Credits
+
     $("creditBalance").textContent =
         pointsFor(currentUser.name);
 
-    const history = reports.filter(report =>
-        report.verified &&
+    const history = reports.filter(r =>
+        r.verified &&
         (
-            report.reporter === currentUser.name ||
-            report.rescuer === currentUser.name
+            r.reporter === currentUser.name ||
+            r.rescuer === currentUser.name
         )
     );
 
     $("creditHistory").innerHTML =
-        history.map(report => {
+        history.map(r => {
 
             const isRescuer =
-                report.rescuer === currentUser.name;
+                r.rescuer === currentUser.name;
 
             const points = isRescuer
                 ? config.rescuePoints
@@ -390,32 +516,26 @@ function render() {
 
             return `
                 <div class="mini-issue">
-
                     <div>
                         <strong>
                             ${isRescuer
                                 ? "Verified Rescue"
                                 : "Verified Report"}
                         </strong>
-
-                        <small>
-                            ${escapeHTML(report.title)}
-                        </small>
+                        <small>${escapeHTML(r.title)}</small>
                     </div>
-
                     <b>+${points} points</b>
-
                 </div>
             `;
         }).join("") ||
         '<p class="muted">No credit history yet.</p>';
 
-    // Government staff verification queue
+    // Staff verification
+
     if (isStaff()) {
 
         const pending = reports.filter(
-            report =>
-                report.status === "Awaiting verification"
+            r => r.status === "Awaiting verification"
         );
 
         $("staffQueue").innerHTML =
@@ -424,7 +544,10 @@ function render() {
     }
 }
 
-// Handle buttons and navigation
+// ------------------------------
+// BUTTON ACTIONS
+// ------------------------------
+
 document.addEventListener("click", event => {
 
     const tab = event.target.closest("[data-page]");
@@ -434,26 +557,27 @@ document.addEventListener("click", event => {
         return;
     }
 
-    const navigation = event.target.closest("[data-goto]");
+    const go = event.target.closest("[data-goto]");
 
-    if (navigation) {
-        showPage(navigation.dataset.goto);
+    if (go) {
+        showPage(go.dataset.goto);
         return;
     }
 
     const button = event.target.closest("[data-action]");
 
-    if (!button) return;
+    if (!button || !currentUser) return;
 
     const report = reports.find(
-        item => item.id === button.dataset.id
+        r => r.id === button.dataset.id
     );
 
     if (!report) return;
 
     const action = button.dataset.action;
 
-    // Accept rescue
+    // STEP 1: ACCEPT ISSUE
+
     if (
         action === "accept" &&
         report.status === "Open" &&
@@ -461,36 +585,66 @@ document.addEventListener("click", event => {
         report.reporter !== currentUser.name
     ) {
 
-        report.status = "Accepted";
+        report.status = "On the way";
+
         report.rescuer = currentUser.name;
+
+        report.acceptedAt = new Date().toISOString();
+
+        alert(
+            "Issue accepted! Please proceed safely to the reported location."
+        );
     }
 
-    // Complete rescue
+    // STEP 2: REACH LOCATION
+
     else if (
-        action === "complete" &&
-        report.status === "Accepted" &&
+        action === "reach" &&
+        ["Accepted", "On the way"].includes(report.status) &&
         report.rescuer === currentUser.name
     ) {
 
-        const note = prompt(
-            "Describe the assistance provided:"
+        const confirmReach = confirm(
+            "Have you actually reached the incident location?"
         );
 
-        if (note === null) return;
+        if (!confirmReach) return;
 
-        report.completionNote = note.slice(0, 400);
+        report.status = "At location";
 
-        report.status = "Awaiting verification";
+        report.reachedAt = new Date().toISOString();
 
-        report.completedAt = new Date().toISOString();
+        alert(
+            "Location arrival recorded. Coordinate safe professional assistance and transport."
+        );
     }
 
-    // Staff verifies rescue
+    // STEP 3: HOSPITAL / BLUE CROSS HANDOVER
+
+    else if (
+        action === "complete" &&
+        report.status === "At location" &&
+        report.rescuer === currentUser.name
+    ) {
+
+        completeRescue(report);
+
+        return;
+    }
+
+    // STEP 4: GOVERNMENT STAFF VERIFICATION
+
     else if (
         action === "verify" &&
         isStaff() &&
         report.status === "Awaiting verification"
     ) {
+
+        const confirmed = confirm(
+            "Verify the handover evidence and complete this rescue?"
+        );
+
+        if (!confirmed) return;
 
         report.status = "Completed";
 
@@ -499,19 +653,25 @@ document.addEventListener("click", event => {
         report.verifiedBy = currentUser.name;
 
         report.verifiedAt = new Date().toISOString();
+
+        alert(
+            "Rescue verified! Demo credits have been awarded."
+        );
     }
 
-    // Return for review
+    // RETURN FOR REVIEW
+
     else if (
         action === "reject" &&
         isStaff() &&
         report.status === "Awaiting verification"
     ) {
 
-        report.status = "Accepted";
+        report.status = "At location";
 
-        report.completionNote =
-            "Returned for additional review";
+        alert(
+            "Report returned for additional handover review."
+        );
     }
 
     saveReports();
@@ -519,33 +679,14 @@ document.addEventListener("click", event => {
     render();
 });
 
-// Login and logout events
-$("loginBtn").addEventListener("click", login);
+// ------------------------------
+// GPS LOCATION
+// ------------------------------
 
-$("logoutBtn").addEventListener("click", logout);
-
-$("loginCode").addEventListener("keydown", event => {
-
-    if (event.key === "Enter") {
-        login();
-    }
-});
-
-// Home navigation
-$("brandHome").addEventListener("click", event => {
-
-    event.preventDefault();
-
-    if (currentUser) {
-        showPage("dashboard");
-    }
-});
-
-// GPS location
 $("locationBtn").addEventListener("click", () => {
 
     if (!navigator.geolocation) {
-        alert("Location is not supported.");
+        alert("GPS is not supported by this browser.");
         return;
     }
 
@@ -557,14 +698,12 @@ $("locationBtn").addEventListener("click", () => {
 
         position => {
 
-            const latitude =
-                position.coords.latitude;
+            const lat = position.coords.latitude;
 
-            const longitude =
-                position.coords.longitude;
+            const lng = position.coords.longitude;
 
             $("coordinates").value =
-                `${latitude.toFixed(6)}, ${longitude.toFixed(6)}`;
+                `${lat.toFixed(6)}, ${lng.toFixed(6)}`;
 
             $("locationBtn").disabled = false;
 
@@ -574,9 +713,7 @@ $("locationBtn").addEventListener("click", () => {
 
         () => {
 
-            alert(
-                "Unable to get location. Please allow location access."
-            );
+            alert("Unable to capture GPS location.");
 
             $("locationBtn").disabled = false;
 
@@ -591,7 +728,10 @@ $("locationBtn").addEventListener("click", () => {
     );
 });
 
-// Image preview
+// ------------------------------
+// INCIDENT PHOTO
+// ------------------------------
+
 $("issuePhoto").addEventListener("change", () => {
 
     const file = $("issuePhoto").files[0];
@@ -601,12 +741,12 @@ $("issuePhoto").addEventListener("change", () => {
     if (!file) return;
 
     if (!file.type.startsWith("image/")) {
-        alert("Please select an image.");
+        alert("Select an image file.");
         return;
     }
 
     if (file.size > 2 * 1024 * 1024) {
-        alert("Image must be smaller than 2 MB.");
+        alert("Image must be below 2 MB.");
         $("issuePhoto").value = "";
         return;
     }
@@ -617,25 +757,26 @@ $("issuePhoto").addEventListener("change", () => {
 
         $("photoPreview").innerHTML = `
             <img src="${reader.result}"
-                 alt="Selected image preview">
+                 alt="Incident preview">
         `;
     };
 
     reader.readAsDataURL(file);
 });
 
-// Submit new emergency report
+// ------------------------------
+// SUBMIT INCIDENT
+// ------------------------------
+
 $("reportForm").addEventListener("submit", event => {
 
     event.preventDefault();
 
     if (!currentUser) return;
 
-    const coordinateText =
-        $("coordinates").value.split(",");
+    const coords = $("coordinates").value.split(",");
 
-    const photo =
-        $("photoPreview").querySelector("img");
+    const image = $("photoPreview").querySelector("img");
 
     createReport({
 
@@ -645,22 +786,22 @@ $("reportForm").addEventListener("submit", event => {
 
         title: $("issueTitle").value.trim(),
 
-        description:
-            $("issueDescription").value.trim(),
+        description: $("issueDescription").value.trim(),
 
         address: $("issueAddress").value.trim(),
 
         phone: $("issuePhone").value.trim(),
 
-        lat: coordinateText.length === 2
-            ? Number(coordinateText[0])
+        lat: coords.length === 2
+            ? Number(coords[0])
             : null,
 
-        lng: coordinateText.length === 2
-            ? Number(coordinateText[1])
+        lng: coords.length === 2
+            ? Number(coords[1])
             : null,
 
-        photo: photo ? photo.src : null
+        photo: image ? image.src : null
+
     });
 
     $("reportForm").reset();
@@ -670,12 +811,15 @@ $("reportForm").addEventListener("submit", event => {
     $("photoPreview").innerHTML = "";
 
     $("reportMessage").textContent =
-        "Your report has been submitted successfully.";
+        "Report submitted successfully!";
 
     showPage("open");
 });
 
-// Load configuration
+// ------------------------------
+// LOAD CONFIGURATION
+// ------------------------------
+
 async function loadConfig() {
 
     try {
@@ -688,13 +832,28 @@ async function loadConfig() {
 
     } catch (error) {
 
-        console.log(
-            "Using default demo credit settings."
-        );
+        console.log("Using default demo settings.");
     }
 }
 
-// Start application
+// ------------------------------
+// START APPLICATION
+// ------------------------------
+
+$("loginBtn").addEventListener("click", login);
+
+$("logoutBtn").addEventListener("click", logout);
+
+$("loginCode").addEventListener("keydown", event => {
+    if (event.key === "Enter") login();
+});
+
+$("brandHome").addEventListener("click", event => {
+    event.preventDefault();
+
+    if (currentUser) showPage("dashboard");
+});
+
 loadReports();
 
 loadConfig();
